@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Wetter- und Warnkarten so sehen und umfärben, wie Menschen mit Farbsehschwäche sie brauchen. Projekt von Francesca Di Rosa und Erika Riccardi.">
+<meta name="author" content="Francesca Di Rosa, Erika Riccardi">
+<title>Warnfarben sichtbar machen</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fbfbfa;--panel:#ffffff;--soft:#f3f3f1;--line:#e2e2de;--ink:#1d1e22;--mute:#5c5f66;--acc:#1d1e22;--acc-ink:#ffffff;--hi:#0f5c5f;--focus:#0f5c5f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Inter",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Fraunces",Georgia,serif;font-weight:500;line-height:1.12;letter-spacing:-.01em;margin:0}
+a{color:var(--hi);text-underline-offset:3px}
+:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+[tabindex="-1"]:focus{outline:none}
+body{background:#d8e1de;padding:22px}
+.sheet{max-width:1320px;margin:0 auto;background:var(--bg);border:1px solid #b9c7c3;border-radius:22px;box-shadow:0 1px 2px #1d1e2210,0 18px 50px -20px #1d1e2240;overflow:clip}
+.sheet::before{content:"";display:block;height:6px;background:var(--hi)}
+.top{border-radius:0}
+@media(max-width:620px){body{padding:8px}.sheet{border-radius:14px}}
+
+html{scroll-padding-top:64px}
+@media(max-width:899px){html{scroll-padding-top:0}}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 16px;border-radius:8px;border:0;background:var(--acc);color:var(--acc-ink);font:600 15px "Inter",sans-serif;cursor:pointer;text-decoration:none}
+.btn.ghost{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.note{font-size:13px;color:var(--mute);margin:0}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="sheet">
+
+<style>
+.top{position:sticky;top:0;z-index:5;background:rgba(251,251,250,.94);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top .wrap{display:flex;align-items:center;gap:8px 18px;flex-wrap:wrap;padding-block:6px}
+.top nav{display:flex;flex-wrap:wrap;gap:0 16px;flex:1}
+.top nav a{display:inline-flex;align-items:center;min-height:44px;font-weight:500;font-size:15px;color:var(--mute);text-decoration:none;border-bottom:1px solid transparent}
+.top nav a:hover{color:var(--ink)}
+.top nav a[aria-current=page]{color:var(--ink);border-bottom-color:var(--ink)}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden;margin-left:auto}
+.lang button{min-height:38px;min-width:48px;padding:6px 12px;border:0;background:transparent;color:var(--mute);font:600 14px "Inter",sans-serif;cursor:pointer}
+.lang button[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
+@media(min-width:900px){.top{position:sticky}}
+@media(max-width:899px){.top{position:static}}
+</style>
+<div class="top">
+  <div class="wrap">
+    <nav aria-label="Bereiche" data-i-al="navLabel">
+      <a href="#werkzeug" data-i="navTool">Werkzeug</a>
+      <a href="#glossar" data-i="navGlos">Glossar</a>
+      <a href="#leitlinien" data-i="navLeit">Leitlinien</a>
+      <a href="#webseite" data-i="navWeb">Ganze Webseite</a>
+      <a href="#so-gehts" data-i="navHow">So funktioniert es</a>
+    </nav>
+    <div class="lang" role="group" aria-label="Sprache – Lingua">
+      <button type="button" id="l-de" lang="de" aria-pressed="true">DE<span class="sr"> Deutsch</span></button>
+      <button type="button" id="l-it" lang="it" aria-pressed="false">IT<span class="sr"> Italiano</span></button>
+    </div>
+  </div>
+</div>
+
+<div id="v-main">
+<style>
+header.wrap{padding-block:56px 28px}
+header h1{font-size:clamp(34px,5vw,56px);font-weight:400}
+header p{margin:14px 0 0;color:var(--mute);max-width:60ch;font-size:18px}
+.scale{display:flex;gap:8px 22px;margin-top:22px;flex-wrap:wrap;font-size:14px;color:var(--mute)}
+.scale>span{display:flex;align-items:center;gap:8px;color:var(--mute)}
+.scale>span::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--c)}
+.scale b{font-weight:600;color:var(--ink)}
+</style>
+<header class="wrap">
+  <h1 data-i="h1">Warnfarben sichtbar machen</h1>
+  <p data-i="intro">Wetter- und Warnkarten so sehen, wie Menschen mit Farbsehschwäche sie sehen – und so umfärben, dass Warnstufen wieder unterscheidbar sind.</p>
+  <div class="scale" data-i-al="scaleLabel" aria-label="Beispiel einer zugänglichen Warnskala: Farbe, Nummer und Name">
+    <span style="--c:#e3c22d"><b>1</b><span data-i="lv1">Wetterwarnung</span></span>
+    <span style="--c:#e08a2c"><b>2</b><span data-i="lv2">Markantes Wetter</span></span>
+    <span style="--c:#c8382e"><b>3</b><span data-i="lv3">Unwetter</span></span>
+    <span style="--c:#7d3b93"><b>4</b><span data-i="lv4">Extremes Unwetter</span></span>
+  </div>
+</header>
+
+<style>
+.tool{display:grid;grid-template-columns:minmax(0,330px) minmax(0,1fr);gap:20px;padding-bottom:28px}
+@media(max-width:900px){.tool{grid-template-columns:minmax(0,1fr)}}
+.ctrl{display:grid;gap:16px;align-content:start}
+fieldset{border:1px solid var(--line);border-radius:12px;margin:0;padding:16px;background:var(--panel)}
+legend{font-family:"Fraunces",Georgia,serif;font-weight:500;font-size:19px;padding:0 6px}
+.step{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;border:1px solid var(--ink);color:var(--ink);font:500 13px "Inter",sans-serif;margin-right:6px;vertical-align:2px}
+.maps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.maps button{display:grid;gap:4px;padding:6px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 13px/1.25 "Inter",sans-serif;text-align:left;cursor:pointer;min-height:44px}
+.maps button img{width:100%;height:64px;object-fit:cover;border-radius:6px;display:block}
+.maps button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.maps button[aria-pressed=true] .chosen{display:block}
+.chosen{display:none;font-weight:600;color:var(--hi)}
+.drop{margin-top:10px;border:1px dashed #c4c4bf;border-radius:10px;padding:12px;text-align:center;color:var(--mute);font-size:14px}
+.drop.over{border-color:var(--acc);color:var(--ink)}
+.opt{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 10px;align-items:start;padding:10px;border-radius:10px;cursor:pointer}
+.opt:has(input:checked){background:var(--soft);outline:1px solid var(--ink)}
+.opt input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acc)}
+.opt strong{font-size:16px;font-weight:600}
+.opt small{grid-column:2;color:var(--mute);font-size:14px;line-height:1.35}
+.check{display:flex;gap:10px;align-items:start;padding:10px;cursor:pointer}
+.check input{width:20px;height:20px;margin:2px 0 0;accent-color:var(--acc);flex:none}
+</style>
+<main class="wrap tool" id="werkzeug">
+  <div class="ctrl">
+    <fieldset>
+      <legend><span class="step" aria-hidden="true">1</span><span data-i="s1">Karte wählen</span></legend>
+      <div class="maps" id="maps"></div>
+      <div class="drop" id="drop">
+        <p style="margin:0 0 8px" data-i-html="dropText">Eigene Karte: Screenshot hierher ziehen, mit <kbd>Strg</kbd>+<kbd>V</kbd> einfügen oder</p>
+        <label class="btn ghost" for="file" data-i="pickImg">Bild auswählen</label>
+        <input class="sr" type="file" id="file" accept="image/png,image/jpeg,image/webp,image/gif">
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend><span class="step" aria-hidden="true">2</span><span data-i="s2">Art der Farbsehschwäche</span></legend>
+      <label class="opt"><input type="radio" name="typ" id="t-deuteranomalie" value="deuteranomalie" checked><strong data-n="deuteranomalie">Deuteranomalie</strong><small data-i="dDan">Grünschwäche – die häufigste Form. Rot, Orange, Gelb und Grün liegen nah beieinander.</small></label>
+      <label class="opt"><input type="radio" name="typ" id="t-deuteranopie" value="deuteranopie"><strong data-n="deuteranopie">Deuteranopie</strong><small data-i="dDap">Grünblindheit. Rot und Grün sind kaum zu unterscheiden.</small></label>
+      <label class="opt"><input type="radio" name="typ" id="t-protanopie" value="protanopie"><strong data-n="protanopie">Protanopie</strong><small data-i="dPap">Rotblindheit. Rot wirkt dunkel, fast wie Braun oder Grau.</small></label>
+      <label class="opt"><input type="radio" name="typ" id="t-achromatopsie" value="achromatopsie"><strong data-n="achromatopsie">Achromatopsie</strong><small data-i="dAch">Keine Farbwahrnehmung, nur Helligkeit. Sehr selten.</small></label>
+    </fieldset>
+
+    <fieldset>
+      <legend><span class="step" aria-hidden="true">3</span><span data-i="s3">Ansicht</span></legend>
+      <label class="opt"><input type="radio" name="modus" id="m-sim" value="sim"><strong data-i="mSim">So sieht es aus</strong><small data-i="mSimD">Simulation: die Karte mit den Augen einer betroffenen Person.</small></label>
+      <label class="opt"><input type="radio" name="modus" id="m-fix" value="fix" checked><strong data-i="mFix">Angepasst</strong><small data-i="mFixD">Farben werden so verschoben, dass Unterschiede sichtbar bleiben.</small></label>
+      <label class="check"><input type="checkbox" id="kontrolle"><span data-i="ctrlT">Kontrolle: angepasste Karte zusätzlich durch die gewählte Farbsehschwäche zeigen</span></label>
+      <label class="check"><input type="checkbox" id="muster" checked><span data-i="patT">Muster auf Farbflächen legen (zweites Merkmal neben der Farbe)</span></label>
+    </fieldset>
+  </div>
+
+  <style>
+  .view{display:grid;gap:14px;align-content:start}
+  .pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+  @media(max-width:620px){.pair{grid-template-columns:minmax(0,1fr)}}
+  figure{margin:0;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+  figure canvas{display:block;width:100%;height:auto;border-radius:8px;background:#fff}
+  figcaption{font-weight:600;margin:2px 2px 8px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+  figcaption span{color:var(--mute);font-weight:500;font-size:14px}
+  #status{min-height:24px;color:var(--mute);font-size:15px;margin:0}
+  .legend{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:18px}
+  .legend h2{font-size:22px;margin-bottom:4px}
+  .legend p{margin:0 0 10px;color:var(--mute);font-size:14px}
+  .rows{display:grid;gap:8px}
+  .row{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:10px;align-items:center}
+  .sw{width:44px;height:30px;border-radius:6px;border:1px solid #0002}
+  .row canvas{width:44px;height:30px;border-radius:6px;background:#fff;border:1px solid var(--line)}
+  .row input{width:100%;min-height:44px;font:16px "Inter",sans-serif;padding:8px 10px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+  .actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  </style>
+  <section class="view" aria-labelledby="h-view">
+    <h2 id="h-view" class="sr" data-i="cmp">Vergleich</h2>
+    <div class="pair">
+      <figure><figcaption><span style="color:var(--ink);font-weight:700" data-i="orig">Original</span><span id="cap-o"></span></figcaption><canvas id="c-orig" role="img"></canvas></figure>
+      <figure><figcaption><span style="color:var(--ink);font-weight:700" id="cap-r" tabindex="-1">Ergebnis</span><span id="cap-t"></span></figcaption><canvas id="c-res" role="img"></canvas></figure>
+    </div>
+    <p id="status" role="status" aria-live="polite"></p>
+    <div class="legend" id="legend" hidden>
+      <h2 data-i="legH">Legende der Farbflächen</h2>
+      <p data-i="legP">Jede erkannte Farbfläche bekommt ein eigenes Muster. Ihr könnt die Namen ändern, zum Beispiel in „Stufe 2 – mäßige Lawinengefahr“.</p>
+      <div class="rows" id="rows"></div>
+    </div>
+    <div class="actions">
+      <button class="btn" id="dl" type="button" hidden data-i="dl">Ergebnis als Bild speichern</button>
+      <p class="note" data-i="credit">Beispielkarten: Screenshots von ZDFheute, Deutscher Wetterdienst und Lawinenwarndienst Bayern aus unserem Projektmaterial.</p>
+    </div>
+  </section>
+</main>
+
+<style>
+.glos.wrap{padding-block:64px 48px}
+.glos h2{font-size:clamp(30px,4vw,44px);font-weight:400}
+.lead{color:var(--mute);max-width:70ch;margin:8px 0 18px}
+.gbar{display:flex;flex-wrap:wrap;gap:10px;align-items:end;margin-bottom:18px}
+.gbar label{display:grid;gap:4px;font-weight:600;font-size:14px;flex:1 1 260px}
+.gbar input{min-height:44px;font:16px "Inter",sans-serif;padding:8px 12px;border-radius:8px;border:1px solid var(--line);background:var(--panel);color:var(--ink)}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button{min-height:44px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:500 14px "Inter",sans-serif;cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.gl{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:20px;display:grid;gap:8px;align-content:start}
+.card h3{font-size:24px}
+.card .art{font-weight:500;color:var(--mute);font-family:"Inter",sans-serif;font-size:16px}
+.tags{display:flex;flex-wrap:wrap;gap:6px}
+.tags span{font-size:12px;font-weight:500;padding:2px 9px;border-radius:999px;background:var(--soft);border:1px solid var(--line);color:var(--mute)}
+.tags .dwds{background:#e7f0ef;color:var(--hi);border-color:#c9dcda}
+.card p{margin:0}
+.warn{font-size:14px;color:var(--ink);background:var(--soft);border-radius:8px;padding:8px 12px}
+.ex{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:4px}
+.ex figure{padding:0;border:0;background:none}
+.ex canvas{width:100%;height:auto;border-radius:6px;display:block;background:#fff}
+.ex figcaption{font-size:12px;color:var(--mute);font-weight:500;margin:4px 0 0}
+.card .try{justify-self:start;min-height:44px;font-size:15px;padding:8px 14px}
+#gl-count{color:var(--mute);font-size:14px;margin:0 0 10px}
+</style>
+<section class="glos wrap" id="glossar" aria-labelledby="h-glos">
+  <h2 id="h-glos" data-i="glH">Glossar: Wörter für Farbenfehlsichtigkeit</h2>
+  <p class="lead" data-i="glP">Alle Begriffe, mit denen im Deutschen über Farbenfehlsichtigkeit gesprochen wird – nach Gebrauch geordnet, mit Erklärung und einem Beispielbild. Links das Original, rechts dasselbe Bild so, wie es bei der jeweiligen Form aussieht. Mit „im DWDS“ markiert: Begriffe, die das DWDS in seiner Synonymgruppe zu „Farbenfehlsichtigkeit“ führt.</p>
+  <div class="gbar">
+    <label for="gl-q"><span data-i="glSearch">Begriff suchen</span><input type="search" id="gl-q" data-i-ph="glPh" placeholder="z. B. Grünschwäche"></label>
+    <div class="chips" id="gl-cat" role="group" data-i-al="glFilter" aria-label="Nach Gebrauch filtern"></div>
+  </div>
+  <p id="gl-count" role="status" aria-live="polite"></p>
+  <div class="gl" id="gl"></div>
+</section>
+
+<style>
+.band{background:var(--soft);color:var(--ink);padding-block:56px;border-block:1px solid var(--line)}
+.band h2{font-size:clamp(30px,4vw,44px);font-weight:400}
+.band p{max-width:68ch}
+.band .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px;margin-top:18px}
+@media(max-width:820px){.band .grid{grid-template-columns:minmax(0,1fr)}}
+.band label{font-weight:600;display:block;margin-bottom:6px}
+.band input[type=url]{width:100%;min-height:48px;font:16px "Inter",sans-serif;padding:10px 12px;border-radius:8px;border:1px solid #b9b9b4;background:#fff;color:var(--ink)}
+.band .btn{background:var(--ink);color:#fff}
+.band .btn.ghost{background:#fff;color:var(--ink);border-color:var(--ink)}
+.band ol{padding-left:22px;margin:10px 0}
+.band li{margin-bottom:6px}
+.band textarea{width:100%;height:96px;font:13px/1.4 ui-monospace,monospace;border-radius:10px;border:1px solid var(--line);padding:8px;background:#fff;color:var(--ink)}
+.bm{display:inline-flex;align-items:center;min-height:44px;padding:10px 16px;border-radius:8px;background:#fff;color:var(--ink);font-weight:600;text-decoration:none;border:1px dashed var(--ink)}
+.band .row2{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px;align-items:center}
+#bm-msg{font-weight:600}
+</style>
+<section class="band" id="webseite" aria-labelledby="h-web">
+  <div class="wrap">
+    <h2 id="h-web" data-i="webH">Ganze Webseite umfärben</h2>
+    <p data-i-html="webP">Browser erlauben aus Sicherheitsgründen nicht, eine fremde Seite wie dwd.de in diese Seite zu laden und zu verändern. Deshalb erzeugen wir einen <strong>Lesezeichen-Filter</strong>: Er läuft direkt auf der Originalseite und färbt sie mit der oben gewählten Einstellung um. Ein zweiter Klick schaltet ihn wieder aus.</p>
+    <div class="grid">
+      <div>
+        <label for="url" data-i="urlL">Link der Seite</label>
+        <input type="url" id="url" inputmode="url" placeholder="https://www.dwd.de/…" value="https://www.dwd.de/DE/wetter/warnungen_gemeinden/warnWetter_node.html">
+        <div class="row2">
+          <a class="btn ghost" id="open" href="https://www.dwd.de/DE/wetter/warnungen_gemeinden/warnWetter_node.html" target="_blank" rel="noopener" data-i="open">Seite öffnen</a>
+          <span id="bm-for"></span>
+        </div>
+        <ol>
+          <li data-i="bm1">Den gelben Knopf in die Lesezeichenleiste ziehen – oder „Code kopieren“ und ein neues Lesezeichen mit diesem Code als Adresse anlegen.</li>
+          <li data-i="bm2">Die Seite oben öffnen.</li>
+          <li data-i="bm3">Auf der Seite das Lesezeichen anklicken: Die Seite wird umgefärbt.</li>
+        </ol>
+      </div>
+      <div>
+        <p style="margin-top:0"><a class="bm" id="bm" href="#">Warnfarben-Filter</a></p>
+        <label for="bm-code" data-i="codeL">Code des Lesezeichens</label>
+        <textarea id="bm-code" readonly></textarea>
+        <div class="row2">
+          <button class="btn" type="button" id="copy" data-i="copy">Code kopieren</button>
+          <span id="bm-msg" role="status" aria-live="polite"></span>
+        </div>
+        <p class="note" style="color:#3a4470" data-i="bmNote">Der Filter färbt nur um. Muster und Legende gibt es nur für Bilder im Werkzeug oben.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.how.wrap{padding-block:64px 56px}
+.how h2{font-size:clamp(28px,3.5vw,40px);font-weight:400;margin-bottom:20px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+@media(max-width:820px){.cols{grid-template-columns:minmax(0,1fr)}}
+.how article{border-top:1px solid var(--ink);padding:16px 0 0}
+.how h3{font-size:22px;margin-bottom:6px}
+.how p{margin:0;color:var(--mute)}
+</style>
+<section class="how wrap" id="so-gehts" aria-labelledby="h-how">
+  <h2 id="h-how" data-i="howH">So funktioniert es</h2>
+  <div class="cols">
+    <article><h3 data-i="how1H">Simulation</h3><p data-i="how1">Die Farben werden mit den Matrizen von Machado, Oliveira und Fernandes (2009) umgerechnet. Bei Achromatopsie bleibt nur die Helligkeit.</p></article>
+    <article><h3 data-i="how2H">Anpassung</h3><p data-i="how2">Was bei der Farbsehschwäche verloren geht, wird in Farbkanäle verschoben, die noch gut gesehen werden (Daltonisierung). Bei Achromatopsie werden Farbtöne auf verschiedene Graustufen verteilt.</p></article>
+    <article><h3 data-i="how3H">Muster</h3><p data-i="how3">Farbe allein reicht nie: Jede Farbfläche bekommt ein Muster und einen Namen. So bleibt die Information erhalten, auch wenn Farben nicht unterschieden werden.</p></article>
+  </div>
+</section>
+</div>
+
+<div id="v-leit" hidden>
+<style>
+.leit.wrap{padding-block:56px 64px}
+.leit h1{font-size:clamp(34px,5vw,56px);font-weight:400}
+.rules{display:grid;gap:14px;margin-top:22px;counter-reset:r}
+.rule{display:grid;grid-template-columns:52px minmax(0,1fr) minmax(0,1fr);gap:20px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:22px}
+@media(max-width:820px){.rule{grid-template-columns:44px minmax(0,1fr)}.rule .pair2{grid-column:1/-1}}
+.rule .n{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;border:1px solid var(--ink);color:var(--ink);font:400 20px "Fraunces",Georgia,serif}
+.rule h2{font-size:23px;margin-bottom:6px}
+.rule p{margin:0 0 6px}
+.rule .src{font-size:13px;color:var(--mute)}
+.pair2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-content:start}
+.bad,.good{border-radius:8px;padding:12px;font-size:14px;background:var(--soft);color:var(--ink)}
+.bad b,.good b{display:block;font-size:12px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;margin-bottom:8px}
+.bad b{color:#8a3b34}
+.good b{color:var(--hi)}
+.good{background:#eef4f3}
+.mini{display:flex;gap:4px;flex-wrap:wrap}
+.mini span{padding:4px 8px;border-radius:6px;font-weight:700;font-size:13px}
+.pal{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px}
+.pal button{display:grid;gap:2px;text-align:left;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:8px;font:500 13px "Inter",sans-serif;cursor:pointer;min-height:44px}
+.pal i{display:block;height:28px;border-radius:6px}
+.checkl{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:24px;margin-top:28px}
+.checkl h2{font-size:28px;margin-bottom:8px}
+.checkl label{display:flex;gap:10px;align-items:start;padding:6px 0;cursor:pointer}
+.checkl input{width:20px;height:20px;margin:3px 0 0;flex:none;accent-color:var(--ink)}
+#ck-count{font-weight:600;color:var(--hi)}
+.refs{margin-top:22px;color:var(--mute);font-size:14px}
+.refs a{color:var(--hi)}
+</style>
+<section class="leit wrap" id="leitlinien" aria-labelledby="h-leit">
+  <h1 id="h-leit" data-i="lH">Leitlinien: Webseiten und Grafiken für alle Augen</h1>
+  <p class="lead" data-i="lP">Zehn Regeln, um Webseiten, Karten und Grafiken so zu gestalten, dass Menschen mit Farbenfehlsichtigkeit alle Informationen bekommen. Jede Regel mit einem schlechten und einem guten Beispiel.</p>
+  <div class="rules" id="rules"></div>
+  <div class="checkl" id="checkl">
+    <h2 data-i="ckH">Checkliste vor der Veröffentlichung</h2>
+    <p id="ck-count" role="status" aria-live="polite"></p>
+    <div id="ck"></div>
+  </div>
+  <p class="refs"><span data-i="refs">Grundlagen:</span> <a href="https://www.w3.org/TR/WCAG22/" target="_blank" rel="noopener">WCAG 2.2 (W3C)</a> · <a href="https://www.gesetze-im-internet.de/bitv_2_0/" target="_blank" rel="noopener">BITV 2.0</a> · <a href="https://www.bundesfachstelle-barrierefreiheit.de/" target="_blank" rel="noopener">Bundesfachstelle Barrierefreiheit</a> · <a href="https://jfly.uni-koeln.de/color/" target="_blank" rel="noopener">Okabe &amp; Ito, Color Universal Design</a></p>
+</section>
+</div>
+
+<style>
+footer{border-top:1px solid var(--line);padding-block:18px 28px;color:var(--mute);font-size:14px}
+</style>
+<footer class="wrap" data-i="foot">Digitales Produkt des Projekts „Warnfarben ohne Farbe? Zugänglichkeit von Wetterwarnungen und Warnstufen im deutschsprachigen Raum“ – Francesca Di Rosa, Erika Riccardi.</footer>
+
+<script>
+{
+const $ = (i) => document.getElementById(i);
+const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+// ================= TEXTS =================
+const D = {
+de: {
+  navLabel: "Bereiche der Seite", navTool: "Werkzeug", navGlos: "Glossar", navLeit: "Leitlinien", navWeb: "Ganze Webseite", navHow: "So funktioniert es",
+  h1: "Warnfarben sichtbar machen", intro: "Wetter- und Warnkarten so sehen, wie Menschen mit Farbsehschwäche sie sehen – und so umfärben, dass Warnstufen wieder unterscheidbar sind.",
+  scaleLabel: "Beispiel einer zugänglichen Warnskala: Farbe, Nummer und Name", lv1: "Wetterwarnung", lv2: "Markantes Wetter", lv3: "Unwetter", lv4: "Extremes Unwetter",
+  s1: "Karte wählen", dropText: "Eigene Karte: Screenshot hierher ziehen, mit <kbd>Strg</kbd>+<kbd>V</kbd> einfügen oder", pickImg: "Bild auswählen", chosen: "✓ gewählt",
+  s2: "Art der Farbsehschwäche", dDan: "Grünschwäche – die häufigste Form. Rot, Orange, Gelb und Grün liegen nah beieinander.", dDap: "Grünblindheit. Rot und Grün sind kaum zu unterscheiden.",
+  dPap: "Rotblindheit. Rot wirkt dunkel, fast wie Braun oder Grau.", dAch: "Keine Farbwahrnehmung, nur Helligkeit. Sehr selten.",
+  s3: "Ansicht", mSim: "So sieht es aus", mSimD: "Simulation: die Karte mit den Augen einer betroffenen Person.", mFix: "Angepasst", mFixD: "Farben werden so verschoben, dass Unterschiede sichtbar bleiben.",
+  ctrlT: "Kontrolle: angepasste Karte zusätzlich durch die gewählte Farbsehschwäche zeigen", patT: "Muster auf Farbflächen legen (zweites Merkmal neben der Farbe)",
+  cmp: "Vergleich", orig: "Original", ctrlV: "Angepasst – Kontrolle", withPat: "mit Mustern",
+  legH: "Legende der Farbflächen", legP: "Jede erkannte Farbfläche bekommt ein eigenes Muster. Ihr könnt die Namen ändern, zum Beispiel in „Stufe 2 – mäßige Lawinengefahr“.", legIn: "Name für Farbfläche", patWord: "Muster",
+  dl: "Ergebnis als Bild speichern", credit: "Beispielkarten: Screenshots von ZDFheute, Deutscher Wetterdienst und Lawinenwarndienst Bayern aus unserem Projektmaterial.",
+  stView: "{map}: {view} bei {type}.", stZones: " {n} Farbflächen erkannt.", stErr: "Das Bild konnte nicht geladen werden. Bitte ein PNG- oder JPEG-Bild verwenden.", stFile: "Bitte eine Bilddatei (PNG, JPEG, WebP) verwenden.",
+  stSaved: "Bild gespeichert.", stNoSave: "Das Speichern wurde abgebrochen oder ist hier nicht möglich.", ariaRes: "{view} bei {type}: {map}", ariaPat: ", {n} Farbflächen mit Mustern markiert", ownImg: "Eigenes Bild",
+  glH: "Glossar: Wörter für Farbenfehlsichtigkeit", glP: "Alle Begriffe, mit denen im Deutschen über Farbenfehlsichtigkeit gesprochen wird – nach Gebrauch geordnet, mit Erklärung und einem Beispielbild. Links das Original, rechts dasselbe Bild so, wie es bei der jeweiligen Form aussieht. Mit „im DWDS“ markiert: Begriffe, die das DWDS in seiner Synonymgruppe zu „Farbenfehlsichtigkeit“ führt.",
+  glSearch: "Begriff suchen", glPh: "z. B. Grünschwäche", glFilter: "Nach Gebrauch filtern", glOne: "1 Begriff", glMany: "{n} Begriffe", inDwds: "im DWDS", attn: "Achtung:", seen: "So sieht es aus: {t}",
+  exAlt: "Beispielbild im Original: Farbfelder Grün, Gelb, Orange, Rot, Violett, Blau und Lawinenwarnkarte", exAltS: "Dasselbe Beispielbild, wie es bei {t} aussieht", tryIt: "Im Werkzeug ausprobieren",
+  cats: ["Alle", "Allgemein", "Rot-Grün", "Blau-Gelb", "Farbensehen", "Adjektive"],
+  webH: "Ganze Webseite umfärben", webP: "Browser erlauben aus Sicherheitsgründen nicht, eine fremde Seite wie dwd.de in diese Seite zu laden und zu verändern. Deshalb erzeugen wir einen <strong>Lesezeichen-Filter</strong>: Er läuft direkt auf der Originalseite und färbt sie mit der oben gewählten Einstellung um. Ein zweiter Klick schaltet ihn wieder aus.",
+  urlL: "Link der Seite", open: "Seite öffnen", bm1: "Den gelben Knopf in die Lesezeichenleiste ziehen – oder „Code kopieren“ und ein neues Lesezeichen mit diesem Code als Adresse anlegen.", bm2: "Die Seite oben öffnen.", bm3: "Auf der Seite das Lesezeichen anklicken: Die Seite wird umgefärbt.",
+  codeL: "Code des Lesezeichens", copy: "Code kopieren", bmNote: "Der Filter färbt nur um. Muster und Legende gibt es nur für Bilder im Werkzeug oben.", bmName: "Warnfarben-Filter: {type}, {mode}", bmSet: "Einstellung: {type}, {mode}",
+  bmSim: "Simulation", bmFix: "angepasst", bmDrag: "Bitte in die Lesezeichenleiste ziehen, nicht anklicken.", copied: "Code kopiert.", marked: "Code markiert – mit Strg+C kopieren.",
+  howH: "So funktioniert es", how1H: "Simulation", how1: "Die Farben werden mit den Matrizen von Machado, Oliveira und Fernandes (2009) umgerechnet. Bei Achromatopsie bleibt nur die Helligkeit.",
+  how2H: "Anpassung", how2: "Was bei der Farbsehschwäche verloren geht, wird in Farbkanäle verschoben, die noch gut gesehen werden (Daltonisierung). Bei Achromatopsie werden Farbtöne auf verschiedene Graustufen verteilt.",
+  how3H: "Muster", how3: "Farbe allein reicht nie: Jede Farbfläche bekommt ein Muster und einen Namen. So bleibt die Information erhalten, auch wenn Farben nicht unterschieden werden.",
+  lH: "Leitlinien: Webseiten und Grafiken für alle Augen", lP: "Zehn Regeln, um Webseiten, Karten und Grafiken so zu gestalten, dass Menschen mit Farbenfehlsichtigkeit alle Informationen bekommen. Jede Regel mit einem schlechten und einem guten Beispiel.",
+  bad: "So nicht", good: "So besser", ckH: "Checkliste vor der Veröffentlichung", ckN: "{n} von {m} Punkten erledigt", refs: "Grundlagen:", palCopied: "Farbcode {hex} kopiert.",
+  foot: "Digitales Produkt des Projekts „Warnfarben ohne Farbe? Zugänglichkeit von Wetterwarnungen und Warnstufen im deutschsprachigen Raum“ – Francesca Di Rosa, Erika Riccardi.",
+  hue: ["Rot", "Orange", "Gelb", "Gelbgrün", "Grün", "Grün", "Türkis", "Hellblau", "Blau", "Violett", "Magenta", "Pink"],
+  pat: ["Schräg nach rechts", "Schräg nach links", "Waagerecht", "Senkrecht", "Punkte", "Gitter"],
+  maps: { lawinen: ["Lawinenwarnkarte Bayern", "Lawinenwarnkarte der bayerischen Alpen mit gelben und orangen Gefahrenzonen"], symbole: ["Vorhersage mit Warnsymbolen", "DWD-Karte mit Wettersymbolen, Temperaturen und einem roten Warndreieck am Brocken"],
+    radar: ["Niederschlagsradar DWD", "Radarbild des DWD mit Regen in Blau, Grün und Gelb über Deutschland"], zdf: ["Temperaturstreifen ZDFheute", "Tabelle von ZDFheute mit roten und blauen Streifen für wärmere und kältere Novembermonate"] },
+  names: { deuteranomalie: "Deuteranomalie", deuteranopie: "Deuteranopie", protanopie: "Protanopie", achromatopsie: "Achromatopsie", protanomalie: "Protanomalie", tritanomalie: "Tritanomalie", tritanopie: "Tritanopie" }
+},
+it: {
+  navLabel: "Sezioni della pagina", navTool: "Strumento", navGlos: "Glossario", navLeit: "Linee guida", navWeb: "Pagina web intera", navHow: "Come funziona",
+  h1: "Rendere visibili i colori di allerta", intro: "Vedere le mappe meteo e di allerta come le vede chi ha un deficit della visione dei colori – e ricolorarle perché i livelli di allerta tornino distinguibili.",
+  scaleLabel: "Esempio di scala di allerta accessibile: colore, numero e nome", lv1: "Allerta meteo", lv2: "Tempo marcato", lv3: "Maltempo", lv4: "Maltempo estremo",
+  s1: "Scegli la mappa", dropText: "Mappa propria: trascina qui uno screenshot, incollalo con <kbd>Ctrl</kbd>+<kbd>V</kbd> oppure", pickImg: "Scegli immagine", chosen: "✓ scelta",
+  s2: "Tipo di deficit", dDan: "Debolezza del verde – la forma più frequente. Rosso, arancione, giallo e verde si somigliano.", dDap: "Cecità al verde. Rosso e verde sono quasi indistinguibili.",
+  dPap: "Cecità al rosso. Il rosso appare scuro, quasi marrone o grigio.", dAch: "Nessuna percezione dei colori, solo luminosità. Molto rara.",
+  s3: "Visualizzazione", mSim: "Come appare", mSimD: "Simulazione: la mappa vista con gli occhi di una persona daltonica.", mFix: "Adattata", mFixD: "I colori vengono spostati perché le differenze restino visibili.",
+  ctrlT: "Controllo: mostra la mappa adattata vista anche con il deficit scelto", patT: "Aggiungi motivi alle zone di colore (un secondo segnale oltre al colore)",
+  cmp: "Confronto", orig: "Originale", ctrlV: "Adattata – controllo", withPat: "con motivi",
+  legH: "Legenda delle zone di colore", legP: "Ogni zona di colore riconosciuta riceve un motivo. Potete cambiare i nomi, per esempio in «Livello 2 – pericolo valanghe moderato».", legIn: "Nome della zona di colore", patWord: "Motivo",
+  dl: "Salva il risultato come immagine", credit: "Mappe d'esempio: screenshot di ZDFheute, Deutscher Wetterdienst e Lawinenwarndienst Bayern dal materiale del nostro progetto.",
+  stView: "{map}: {view} con {type}.", stZones: " {n} zone di colore riconosciute.", stErr: "Non è stato possibile caricare l'immagine. Usa un file PNG o JPEG.", stFile: "Usa un file immagine (PNG, JPEG, WebP).",
+  stSaved: "Immagine salvata.", stNoSave: "Il salvataggio è stato annullato o qui non è possibile.", ariaRes: "{view} con {type}: {map}", ariaPat: ", {n} zone di colore segnate con motivi", ownImg: "Immagine propria",
+  glH: "Glossario: le parole tedesche per il daltonismo", glP: "Tutti i termini con cui in tedesco si parla di Farbenfehlsichtigkeit – ordinati per uso, con spiegazione e un'immagine d'esempio. A sinistra l'originale, a destra la stessa immagine come appare con quella forma. Con l’etichetta «im DWDS»: i termini che il DWDS riporta nel gruppo di sinonimi di «Farbenfehlsichtigkeit».",
+  glSearch: "Cerca un termine", glPh: "es. Grünschwäche", glFilter: "Filtra per uso", glOne: "1 termine", glMany: "{n} termini", inDwds: "nel DWDS", attn: "Attenzione:", seen: "Come appare: {t}",
+  exAlt: "Immagine d'esempio originale: campi di colore verde, giallo, arancione, rosso, viola, blu e mappa delle valanghe", exAltS: "La stessa immagine d'esempio come appare con {t}", tryIt: "Prova nello strumento",
+  cats: ["Tutti", "Generali", "Rosso-verde", "Blu-giallo", "Visione dei colori", "Aggettivi"],
+  webH: "Ricolorare una pagina web intera", webP: "Per motivi di sicurezza i browser non permettono di caricare e modificare una pagina di un altro sito, come dwd.de, dentro questa pagina. Per questo generiamo un <strong>filtro da preferiti</strong>: funziona direttamente sulla pagina originale e la ricolora con l'impostazione scelta sopra. Un secondo clic lo disattiva.",
+  urlL: "Link della pagina", open: "Apri la pagina", bm1: "Trascina il pulsante giallo nella barra dei preferiti – oppure clicca «Copia il codice» e crea un nuovo preferito con questo codice come indirizzo.", bm2: "Apri la pagina indicata sopra.", bm3: "Sulla pagina clicca il preferito: la pagina viene ricolorata.",
+  codeL: "Codice del preferito", copy: "Copia il codice", bmNote: "Il filtro ricolora soltanto. Motivi e legenda sono disponibili solo per le immagini nello strumento sopra.", bmName: "Filtro colori: {type}, {mode}", bmSet: "Impostazione: {type}, {mode}",
+  bmSim: "simulazione", bmFix: "adattata", bmDrag: "Trascinalo nella barra dei preferiti, non cliccarlo.", copied: "Codice copiato.", marked: "Codice selezionato – copialo con Ctrl+C.",
+  howH: "Come funziona", how1H: "Simulazione", how1: "I colori vengono ricalcolati con le matrici di Machado, Oliveira e Fernandes (2009). Con l'acromatopsia resta solo la luminosità.",
+  how2H: "Adattamento", how2: "Ciò che si perde con il deficit viene spostato sui canali di colore che si vedono ancora bene (daltonizzazione). Con l'acromatopsia le tonalità vengono distribuite su diversi livelli di grigio.",
+  how3H: "Motivi", how3: "Il colore da solo non basta mai: ogni zona di colore riceve un motivo e un nome. Così l'informazione resta anche quando i colori non si distinguono.",
+  lH: "Linee guida: pagine web e grafiche per tutti gli occhi", lP: "Dieci regole per progettare pagine web, mappe e grafiche in modo che chi ha un deficit della visione dei colori riceva tutte le informazioni. Ogni regola ha un esempio sbagliato e uno corretto.",
+  bad: "Da evitare", good: "Meglio così", ckH: "Checklist prima della pubblicazione", ckN: "{n} punti su {m} completati", refs: "Riferimenti:", palCopied: "Codice colore {hex} copiato.",
+  foot: "Prodotto digitale del progetto «Warnfarben ohne Farbe? Zugänglichkeit von Wetterwarnungen und Warnstufen im deutschsprachigen Raum» – Francesca Di Rosa, Erika Riccardi.",
+  hue: ["Rosso", "Arancione", "Giallo", "Giallo-verde", "Verde", "Verde", "Turchese", "Azzurro", "Blu", "Viola", "Magenta", "Rosa"],
+  pat: ["Diagonale a destra", "Diagonale a sinistra", "Orizzontale", "Verticale", "Punti", "Griglia"],
+  maps: { lawinen: ["Mappa valanghe Baviera", "Mappa del pericolo valanghe delle Alpi bavaresi con zone gialle e arancioni"], symbole: ["Previsione con simboli di allerta", "Mappa del DWD con simboli meteo, temperature e un triangolo di allerta rosso sul Brocken"],
+    radar: ["Radar precipitazioni DWD", "Immagine radar del DWD con pioggia in blu, verde e giallo sulla Germania"], zdf: ["Strisce di temperatura ZDFheute", "Tabella di ZDFheute con strisce rosse e blu per i mesi di novembre più caldi e più freddi"] },
+  names: { deuteranomalie: "Deuteranomalia", deuteranopie: "Deuteranopia", protanopie: "Protanopia", achromatopsie: "Acromatopsia", protanomalie: "Protanomalia", tritanomalie: "Tritanomalia", tritanopie: "Tritanopia" }
+}};
+let lang = "de";
+try { const s = localStorage.getItem("wf-lang"); if (s === "it" || s === "de") lang = s; } catch {}
+const t = (k, p = {}) => { let s = D[lang][k] ?? D.de[k] ?? k; if (typeof s === "string") for (const [a, b] of Object.entries(p)) s = s.replaceAll("{" + a + "}", b); return s; };
+const nm = (ty) => D[lang].names[ty];
+
+// ================= GLOSSARY DATA (terms are German) =================
+const GL = [
+  { c: 1, t: "Farbenfehlsichtigkeit", art: "die", dwds: true, ex: "deuteranomalie", v: ["auch: die Farbfehlsichtigkeit", "anche: die Farbfehlsichtigkeit"], tags: [["Medizin", "präzisester Oberbegriff"], ["Medizin", "il termine generale più preciso"]],
+    d: ["Oberbegriff für jede Störung des Farbensehens. Laut DWDS eine Anomalie an mindestens einem der drei farbvermittelnden Rezeptoren der Netzhaut, die das Farbensehen einschränkt. In unserem Projekt der Leitbegriff.", "Termine generale per ogni disturbo della visione dei colori. Secondo il DWDS è un'anomalia in almeno uno dei tre recettori del colore della retina, che limita la percezione dei colori. Nel nostro progetto è il termine di riferimento."] },
+  { c: 1, t: "Farbsehschwäche", art: "die", dwds: true, ex: "deuteranomalie", tags: [["Medizin", "allgemeinverständlich"], ["Medizin", "divulgativo"]],
+    d: ["Gebräuchliches Wort für eine teilweise Einschränkung: Farben werden gesehen, einige aber schlechter unterschieden. Passt für die meisten Betroffenen.", "Parola diffusa per un deficit parziale: i colori si vedono, ma alcuni si distinguono male. Adatta alla maggior parte delle persone interessate."] },
+  { c: 1, t: "Farbuntüchtigkeit", art: "die", dwds: true, ex: "deuteranomalie", tags: [["Medizin"], ["Medizin"]],
+    d: ["Seltenere Variante mit derselben Bedeutung wie Farbenfehlsichtigkeit.", "Variante meno frequente, con lo stesso significato di Farbenfehlsichtigkeit."] },
+  { c: 1, t: "Farbsehstörung", art: "die", ex: "deuteranomalie", v: ["auch: die Farbsinnstörung", "anche: die Farbsinnstörung"], tags: [["medizinisch"], ["registro medico"]],
+    d: ["Medizinische Bezeichnung für jede Abweichung vom normalen Farbensehen, angeboren oder erworben.", "Termine medico per qualsiasi alterazione della visione dei colori, congenita o acquisita."] },
+  { c: 1, t: "Dyschromatopsie", art: "die", ex: "protanomalie", tags: [["Fachsprache"], ["specialistico"]],
+    d: ["Fachwort aus dem Griechischen für gestörtes Farbensehen. Wird vor allem in medizinischen Texten verwendet.", "Termine tecnico di origine greca per una visione dei colori alterata. Si usa soprattutto nei testi medici."] },
+  { c: 1, t: "Farbenblindheit", art: "die", dwds: true, ex: "achromatopsie", tags: [["umgangssprachlich"], ["colloquiale"]],
+    d: ["Alltagswort für jede Farbenfehlsichtigkeit. Wörtlich und im engeren Sinn bedeutet es aber Achromatopsie: nur Graustufen sehen.", "Parola dell'uso comune per qualsiasi deficit. Alla lettera e in senso stretto indica però l'acromatopsia: vedere solo in scala di grigi."],
+    w: ["Oft ungenau: Die meisten Betroffenen sehen Farben, sie verwechseln nur einige.", "Spesso impreciso: la maggior parte delle persone vede i colori, ne confonde solo alcuni."] },
+  { c: 1, t: "Daltonismus", art: "der", ex: "deuteranopie", tags: [["historisch"], ["storico"]],
+    d: ["Benannt nach dem Chemiker John Dalton, der seine eigene Farbenfehlsichtigkeit beschrieb. Meint historisch die Rot-Grün-Schwäche.", "Dal nome del chimico John Dalton, che descrisse il proprio deficit. Storicamente indica il deficit rosso-verde."],
+    w: ["Wird manchmal für jede Form verwendet, nicht nur für Rot-Grün.", "A volte si usa per qualsiasi forma, non solo per il rosso-verde."] },
+  { c: 2, t: "Rot-Grün-Schwäche", art: "die", ex: "deuteranomalie", v: ["auch: die Rot-Grün-Sehschwäche", "anche: die Rot-Grün-Sehschwäche"], tags: [["allgemeinverständlich", "häufigste Gruppe"], ["divulgativo", "gruppo più frequente"]],
+    d: ["Sammelbegriff für alle Formen, bei denen Rot, Grün, Orange und Gelb schwer zu unterscheiden sind.", "Termine collettivo per tutte le forme in cui rosso, verde, arancione e giallo sono difficili da distinguere."] },
+  { c: 2, t: "Rot-Grün-Blindheit", art: "die", ex: "deuteranopie", tags: [["umgangssprachlich"], ["colloquiale"]],
+    d: ["Im Alltag oft gleichbedeutend mit Rot-Grün-Schwäche.", "Nell'uso comune spesso sinonimo di Rot-Grün-Schwäche."],
+    w: ["Ungenau: Betroffene sehen Rot und Grün, können sie aber schlecht auseinanderhalten.", "Impreciso: le persone vedono il rosso e il verde, ma faticano a distinguerli."] },
+  { c: 2, t: "Rotschwäche", art: "die", ex: "protanomalie", v: ["fachsprachlich: Protanomalie", "termine tecnico: Protanomalie"], tags: [["Rot-Grün", "-anomalie"], ["rosso-verde", "-anomalie"]],
+    d: ["Die Zapfen für langwelliges Licht (Rot) arbeiten verändert. Rot wirkt dunkler und ist schwer von Grün oder Braun zu trennen.", "I coni per la luce a onda lunga (rosso) funzionano in modo alterato. Il rosso appare più scuro e si separa male dal verde o dal marrone."] },
+  { c: 2, t: "Rotblindheit", art: "die", ex: "protanopie", v: ["fachsprachlich: Protanopie", "termine tecnico: Protanopie"], tags: [["Rot-Grün", "-anopie"], ["rosso-verde", "-anopie"]],
+    d: ["Die Rot-Zapfen fehlen. Rot erscheint sehr dunkel, fast wie Grau oder Schwarz.", "Mancano i coni del rosso. Il rosso appare molto scuro, quasi grigio o nero."],
+    w: ["Nur für Protanopie korrekt, nicht für die schwächere Rotschwäche.", "Corretto solo per la protanopia, non per la più lieve Rotschwäche."] },
+  { c: 2, t: "Grünschwäche", art: "die", ex: "deuteranomalie", v: ["fachsprachlich: Deuteranomalie", "termine tecnico: Deuteranomalie"], tags: [["Rot-Grün", "-anomalie", "häufigste Form"], ["rosso-verde", "-anomalie", "forma più frequente"]],
+    d: ["Die Zapfen für mittelwelliges Licht (Grün) arbeiten verändert. Die häufigste Form: Gelb, Orange, Rot und Grün rücken zusammen.", "I coni per la luce a onda media (verde) funzionano in modo alterato. È la forma più frequente: giallo, arancione, rosso e verde si avvicinano."] },
+  { c: 2, t: "Grünblindheit", art: "die", ex: "deuteranopie", v: ["fachsprachlich: Deuteranopie", "termine tecnico: Deuteranopie"], tags: [["Rot-Grün", "-anopie"], ["rosso-verde", "-anopie"]],
+    d: ["Die Grün-Zapfen fehlen. Rot und Grün wirken fast gleich, meist bräunlich-gelb.", "Mancano i coni del verde. Rosso e verde sembrano quasi uguali, di solito giallo-marroni."],
+    w: ["Nur für Deuteranopie korrekt, nicht für die Grünschwäche.", "Corretto solo per la deuteranopia, non per la Grünschwäche."] },
+  { c: 3, t: "Blauschwäche", art: "die", ex: "tritanomalie", v: ["auch: die Blau-Gelb-Schwäche; fachsprachlich: Tritanomalie", "anche: die Blau-Gelb-Schwäche; termine tecnico: Tritanomalie"], tags: [["Blau-Gelb", "-anomalie", "selten"], ["blu-giallo", "-anomalie", "rara"]],
+    d: ["Die Zapfen für kurzwelliges Licht (Blau) arbeiten verändert. Blau und Grün sowie Gelb und Violett werden verwechselt.", "I coni per la luce a onda corta (blu) funzionano in modo alterato. Si confondono blu e verde, giallo e viola."] },
+  { c: 3, t: "Blaublindheit", art: "die", ex: "tritanopie", v: ["fachsprachlich: Tritanopie", "termine tecnico: Tritanopie"], tags: [["Blau-Gelb", "-anopie", "sehr selten"], ["blu-giallo", "-anopie", "molto rara"]],
+    d: ["Die Blau-Zapfen fehlen. Gelb wirkt rosa, Blau grünlich.", "Mancano i coni del blu. Il giallo appare rosato, il blu verdastro."] },
+  { c: 4, t: "anomale Trichromasie", art: "die", ex: "deuteranomalie", tags: [["Fachsprache"], ["specialistico"]],
+    d: ["Alle drei Zapfentypen sind vorhanden, einer reagiert aber verändert. Oberbegriff für Protanomalie, Deuteranomalie und Tritanomalie.", "Tutti e tre i tipi di coni sono presenti, ma uno ha una sensibilità alterata. Termine generale per protanomalia, deuteranomalia e tritanomalia."] },
+  { c: 4, t: "Dichromasie", art: "die", ex: "deuteranopie", tags: [["Fachsprache"], ["specialistico"]],
+    d: ["Ein Zapfentyp fehlt ganz. Oberbegriff für Protanopie, Deuteranopie und Tritanopie.", "Manca del tutto un tipo di cono. Termine generale per protanopia, deuteranopia e tritanopia."] },
+  { c: 4, t: "Achromatopsie", art: "die", dwds: true, ex: "achromatopsie", v: ["auch: die Achromasie", "anche: die Achromasie"], tags: [["fachsprachlich", "griechisch", "sehr selten"], ["specialistico", "di origine greca", "molto rara"]],
+    d: ["Fast vollständiges oder völliges Fehlen der Farbwahrnehmung: Die Welt erscheint in Graustufen. Im engeren Sinn das, was Farbenblindheit wörtlich meint.", "Assenza quasi completa o totale della percezione dei colori: il mondo appare in scala di grigi. In senso stretto è ciò che Farbenblindheit significa alla lettera."] },
+  { c: 5, t: "farbfehlsichtig", ex: "deuteranomalie", tags: [["präzise"], ["preciso"]], d: ["Adjektiv zu Farbenfehlsichtigkeit: „Menschen, die farbfehlsichtig sind“.", "Aggettivo di Farbenfehlsichtigkeit: «Menschen, die farbfehlsichtig sind»."] },
+  { c: 5, t: "farbsehschwach", ex: "deuteranomalie", tags: [["allgemeinverständlich"], ["divulgativo"]], d: ["Adjektiv zu Farbsehschwäche, für eine teilweise Einschränkung.", "Aggettivo di Farbsehschwäche, per un deficit parziale."] },
+  { c: 5, t: "farbenblind", ex: "achromatopsie", tags: [["umgangssprachlich"], ["colloquiale"]], d: ["Alltagsadjektiv für jede Form; wörtlich „ohne Farbwahrnehmung“.", "Aggettivo dell'uso comune per ogni forma; alla lettera «senza percezione dei colori»."],
+    w: ["Wird auch übertragen gebraucht und ist für die meisten Betroffenen ungenau.", "Si usa anche in senso figurato ed è impreciso per la maggior parte delle persone."] },
+  { c: 5, t: "rot-grün-blind", ex: "deuteranopie", tags: [["umgangssprachlich"], ["colloquiale"]], d: ["Alltagsadjektiv für die Rot-Grün-Schwäche.", "Aggettivo dell'uso comune per il deficit rosso-verde."] },
+  { c: 5, t: "protanomal", ex: "protanomalie", tags: [["Fachsprache"], ["specialistico"]], d: ["Mit Rotschwäche (Protanomalie).", "Con debolezza del rosso (protanomalia)."] },
+  { c: 5, t: "deuteranomal", ex: "deuteranomalie", tags: [["Fachsprache"], ["specialistico"]], d: ["Mit Grünschwäche (Deuteranomalie).", "Con debolezza del verde (deuteranomalia)."] },
+  { c: 5, t: "tritanomal", ex: "tritanomalie", tags: [["Fachsprache"], ["specialistico"]], d: ["Mit Blauschwäche (Tritanomalie).", "Con debolezza del blu (tritanomalia)."] }];
+const L = () => (lang === "de" ? 0 : 1);
+
+// ================= GUIDELINES =================
+const sw = (bg, fg, txt) => `<span style="background:${bg};color:${fg}">${txt}</span>`;
+const RULES = [
+  { h: ["Farbe nie als einziges Merkmal", "Mai il colore come unico segnale"],
+    p: ["Jede Information, die eine Farbe trägt, braucht ein zweites Merkmal: Text, Zahl, Symbol, Muster oder Position.", "Ogni informazione affidata a un colore ha bisogno di un secondo segnale: testo, numero, simbolo, motivo o posizione."], src: "WCAG 1.4.1",
+    bad: `<div class="mini">${sw("#f0922b", "#0b1433", "&nbsp;&nbsp;&nbsp;&nbsp;")}${sw("#e0352b", "#fff", "&nbsp;&nbsp;&nbsp;&nbsp;")}</div>`,
+    good: `<div class="mini">${sw("#f0922b", "#0b1433", "2 · Markant")}${sw("#e0352b", "#fff", "3 · Unwetter")}</div>` },
+  { h: ["Warnstufen vollständig benennen", "Nominare per intero i livelli di allerta"],
+    p: ["Nummer, offizieller Name und Farbe gemeinsam: Die Nummer zeigt die Position in der Skala, der Name die Bedeutung.", "Numero, nome ufficiale e colore insieme: il numero indica la posizione nella scala, il nome il significato."], src: ["Ergebnis unseres Korpus", "Risultato del nostro corpus"],
+    bad: "„Warnstufe Orange für den Westen“", good: "„Warnstufe 2 von 4 – markantes Wetter (orange): Böen bis 85 km/h“" },
+  { h: ["Nicht mit Farbe auf etwas zeigen", "Non indicare le cose con il colore"],
+    p: ["Anweisungen nennen Beschriftung, Form oder Ort – nicht nur die Farbe.", "Le istruzioni nominano l'etichetta, la forma o la posizione – non solo il colore."], src: "WCAG 1.4.1 · 1.3.3",
+    bad: "„Klicken Sie auf den grünen Button.“", good: "„Klicken Sie auf „Weiter“ unten rechts.“" },
+  { h: ["Genug Kontrast", "Contrasto sufficiente"],
+    p: ["Text mindestens 4,5 : 1 zum Hintergrund (große Schrift 3 : 1), Linien, Symbole und Bedienelemente mindestens 3 : 1.", "Testo almeno 4,5 : 1 rispetto allo sfondo (testo grande 3 : 1), linee, simboli e comandi almeno 3 : 1."], src: "WCAG 1.4.3 · 1.4.11",
+    bad: [`<div class="mini">${sw("#f5d33b", "#ffffff", "Gelb auf Weiß")}</div>`, `<div class="mini">${sw("#f5d33b", "#ffffff", "Giallo su bianco")}</div>`], good: [`<div class="mini">${sw("#f5d33b", "#0b1433", "Dunkel auf Gelb")}</div>`, `<div class="mini">${sw("#f5d33b", "#0b1433", "Scuro su giallo")}</div>`] },
+  { h: ["Kritische Farbpaare vermeiden", "Evitare le coppie di colori critiche"],
+    p: ["Rot/Grün, Grün/Braun, Rot/Orange, Grün/Gelb und Blau/Violett nie allein für einen Unterschied nutzen.", "Non usare mai da soli rosso/verde, verde/marrone, rosso/arancione, verde/giallo e blu/viola per segnare una differenza."], src: ["Rot-Grün- und Blau-Gelb-Achse", "Assi rosso-verde e blu-giallo"],
+    bad: `<div class="mini">${sw("#6dbe6f", "#0b1433", "OK")}${sw("#e0352b", "#fff", "Fehler")}</div>`, good: `<div class="mini">${sw("#0072b2", "#fff", "✓ OK")}${sw("#d55e00", "#fff", "✕ Fehler")}</div>` },
+  { h: ["Helligkeit abstufen", "Graduare la luminosità"],
+    p: ["Stufen einer Skala auch in der Helligkeit unterscheiden: Im Graustufen-Test müssen sie erkennbar bleiben. So hilft es auch bei Achromatopsie.", "Distinguere i livelli di una scala anche per luminosità: devono restare riconoscibili in scala di grigi. Così si aiuta anche chi ha l'acromatopsia."], src: ["Graustufen-Test", "Test in scala di grigi"],
+    bad: `<div class="mini">${sw("#e0352b", "#fff", "&nbsp;3&nbsp;")}${sw("#3b9a3b", "#fff", "&nbsp;1&nbsp;")}</div>`, good: `<div class="mini">${sw("#fde89a", "#0b1433", "&nbsp;1&nbsp;")}${sw("#f0922b", "#0b1433", "&nbsp;2&nbsp;")}${sw("#a3201a", "#fff", "&nbsp;3&nbsp;")}${sw("#3d0f4f", "#fff", "&nbsp;4&nbsp;")}</div>` },
+  { h: ["Farbenblindfreundliche Palette", "Palette adatta ai daltonici"],
+    p: ["Für Kategorien eine erprobte Palette verwenden, etwa Okabe–Ito. Farbe anklicken, um den Code zu kopieren.", "Per le categorie usare una palette collaudata, come Okabe–Ito. Clicca un colore per copiarne il codice."], src: "Okabe & Ito",
+    pal: [["#E69F00", "Orange", "Arancione"], ["#56B4E9", "Himmelblau", "Azzurro"], ["#009E73", "Blaugrün", "Verde-blu"], ["#F0E442", "Gelb", "Giallo"], ["#0072B2", "Blau", "Blu"], ["#D55E00", "Zinnoberrot", "Vermiglio"], ["#CC79A7", "Rötliches Violett", "Viola rossastro"], ["#000000", "Schwarz", "Nero"]] },
+  { h: ["Muster, Symbole und Linienarten", "Motivi, simboli e tipi di linea"],
+    p: ["Flächen in Karten mit Schraffuren oder Punkten, Linien in Diagrammen mit durchgezogen, gestrichelt, gepunktet unterscheiden.", "Distinguere le aree delle mappe con tratteggi o punti, le linee dei grafici con linee continue, tratteggiate, puntinate."], src: ["siehe unser Werkzeug", "vedi il nostro strumento"],
+    bad: `<div class="mini">${sw("#56b4e9", "#0b1433", "──")}${sw("#6dbe6f", "#0b1433", "──")}</div>`, good: `<div class="mini">${sw("#fff", "#0b1433", "━━ 2025")}${sw("#fff", "#0b1433", "┅┅ 2024")}</div>` },
+  { h: ["Direkt beschriften statt nur Legende", "Etichette dirette invece della sola legenda"],
+    p: ["Namen und Werte direkt an Flächen, Linien und Balken schreiben. Eine Farblegende zwingt zum Farbvergleich.", "Scrivere nomi e valori direttamente su aree, linee e barre. Una legenda solo a colori costringe a confrontare i colori."], src: ["Infografik-Praxis", "Buona pratica infografica"],
+    bad: ["„Legende: ■ Regen ■ Nebel“", "«Legende: ■ Regen ■ Nebel»"], good: ["„Regen“ und „Nebel“ direkt auf der Karte", "«Regen» e «Nebel» scritti direttamente sulla mappa"] },
+  { h: ["Alternativtext mit Inhalt", "Testo alternativo con contenuto"],
+    p: ["Der Alt-Text einer Karte nennt die Warnstufe, das Gebiet und den Zeitraum – nicht nur die Farben.", "Il testo alternativo di una mappa indica il livello di allerta, la zona e il periodo – non solo i colori."], src: "WCAG 1.1.1",
+    bad: "alt=„Karte, rot und gelb“", good: "alt=„Unwetterwarnung Stufe 3 für Südbayern, Mo 18 Uhr bis Di 6 Uhr“" }];
+const CHECK = [["Keine Information steckt nur in der Farbe.", "Nessuna informazione è affidata solo al colore."], ["Warnstufen haben Nummer, Namen und Farbe.", "I livelli di allerta hanno numero, nome e colore."],
+  ["Kein Text verweist nur auf eine Farbe.", "Nessun testo rimanda solo a un colore."], ["Text hat mindestens 4,5 : 1 Kontrast, Grafikelemente 3 : 1.", "Il testo ha almeno 4,5 : 1 di contrasto, gli elementi grafici 3 : 1."],
+  ["Die Grafik ist auch in Graustufen lesbar.", "La grafica si legge anche in scala di grigi."], ["Mit einem Simulator für Deuteranomalie, Protanopie und Achromatopsie geprüft.", "Verificata con un simulatore per deuteranomalia, protanopia e acromatopsia."],
+  ["Karten und Diagramme haben Muster, Symbole oder direkte Beschriftungen.", "Mappe e grafici hanno motivi, simboli o etichette dirette."], ["Bilder und Karten haben einen aussagekräftigen Alt-Text.", "Immagini e mappe hanno un testo alternativo significativo."]];
+const ck = new Set();
+try { JSON.parse(localStorage.getItem("wf-check") || "[]").forEach((i) => ck.add(i)); } catch {}
+
+// ================= COLOUR MATHS =================
+const S = {
+  protanopie: [0.152286, 1.052583, -0.204868, 0.114503, 0.786281, 0.099216, -0.003882, -0.048116, 1.051998],
+  deuteranopie: [0.367322, 0.860646, -0.227968, 0.280085, 0.672501, 0.047413, -0.011820, 0.042940, 0.968881],
+  deuteranomalie: [0.498864, 0.674741, -0.173604, 0.205199, 0.754872, 0.039929, -0.011131, 0.030969, 0.980162],
+  achromatopsie: [0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722, 0.2126, 0.7152, 0.0722],
+  protanomalie: [0.385450, 0.769005, -0.154455, 0.100526, 0.829802, 0.069673, -0.007442, -0.022190, 1.029632],
+  tritanopie: [1.255528, -0.076749, -0.178779, -0.078411, 0.930809, 0.147602, 0.004733, 0.691367, 0.303900],
+  tritanomalie: [1.104996, -0.046633, -0.058363, -0.032137, 0.971635, 0.060503, 0.001336, 0.317922, 0.680742]};
+const mul = (a, b) => { const r = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) r.push(a[i*3]*b[j] + a[i*3+1]*b[3+j] + a[i*3+2]*b[6+j]); return r; };
+const I = [1,0,0,0,1,0,0,0,1], E = [0,0,0, 0.7,1,0, 0.7,0,1];
+const fixMatrix = (ty) => { const s = S[ty]; return mul(E, I.map((v, k) => v - s[k])).map((v, k) => v + I[k]); };
+const toLin = new Float32Array(256);
+for (let i = 0; i < 256; i++) { const c = i / 255; toLin[i] = c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; }
+const N = 4096, toS = new Uint8ClampedArray(N + 1);
+for (let i = 0; i <= N; i++) { const c = i / N; toS[i] = Math.round(255 * (c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055)); }
+const enc = (v) => toS[v <= 0 ? 0 : v >= 1 ? N : (v * N) | 0];
+function hsv(r, g, b) {
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  return [(h * 60 + 360) % 360, mx ? d / mx : 0, mx / 255];
+}
+const HL = [[0, .42], [30, .62], [60, .86], [120, .95], [180, .72], [240, .32], [300, .22], [360, .42]];
+function hueLight(h) { for (let i = 1; i < HL.length; i++) if (h <= HL[i][0]) { const [a, la] = HL[i-1], [b, lb] = HL[i]; return la + (lb - la) * (h - a) / (b - a); } return .42; }
+function patHit(p, x, y, sp) {
+  const w = Math.max(2, sp / 3.2);
+  switch (p) {
+    case 0: return ((x + y) % sp) < w;
+    case 1: return (((x - y) % sp) + sp) % sp < w;
+    case 2: return y % sp < w;
+    case 3: return x % sp < w;
+    case 4: return (x % sp) < w * 1.4 && (y % sp) < w * 1.4;
+    default: return ((x + y) % sp) < w || ((((x - y) % sp) + sp) % sp) < w;
+  }
+}
+
+// ================= TOOL =================
+const MAPS = ["lawinen", "symbole", "radar", "zdf"];
+const st = { id: "lawinen", own: null, w: 0, h: 0, src: null, zone: null, zones: [], labels: {} };
+const co = $("c-orig"), cr = $("c-res");
+const mapName = () => (st.own ?? D[lang].maps[st.id][0]);
+const mapAlt = () => (st.own ?? D[lang].maps[st.id][1]);
+const typ = () => document.querySelector("[name=typ]:checked").value;
+const mode = () => document.querySelector("[name=modus]:checked").value;
+
+function loadImage(url) {
+  const im = new Image();
+  im.onload = () => {
+    const k = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight));
+    st.w = Math.round(im.naturalWidth * k); st.h = Math.round(im.naturalHeight * k);
+    co.width = cr.width = st.w; co.height = cr.height = st.h;
+    const x = co.getContext("2d", { willReadFrequently: true });
+    x.fillStyle = "#fff"; x.fillRect(0, 0, st.w, st.h); x.drawImage(im, 0, 0, st.w, st.h);
+    st.src = x.getImageData(0, 0, st.w, st.h);
+    findZones(); render();
+  };
+  im.onerror = () => say(t("stErr"));
+  im.src = url;
+}
+function findZones() {
+  const d = st.src.data, n = st.w * st.h, bins = new Float64Array(12), sum = Array.from({ length: 12 }, () => [0, 0, 0]);
+  const zone = new Int8Array(n).fill(-1);
+  let sat = 0;
+  for (let i = 0, p = 0; p < n; p++, i += 4) {
+    const [h, s, v] = hsv(d[i], d[i+1], d[i+2]);
+    if (s >= .38 && v >= .32) { const b = Math.round(h / 30) % 12; bins[b]++; sat++; zone[p] = b; const m = sum[b]; m[0] += d[i]; m[1] += d[i+1]; m[2] += d[i+2]; }
+  }
+  const keep = [...bins.keys()].filter((b) => bins[b] >= Math.max(sat * .04, n * .004)).sort((a, b) => bins[b] - bins[a]).slice(0, 6);
+  const map = new Int8Array(12).fill(-1);
+  keep.forEach((b, k) => (map[b] = k));
+  for (let p = 0; p < n; p++) zone[p] = zone[p] < 0 ? -1 : map[zone[p]];
+  st.zone = zone;
+  st.zones = keep.map((b, k) => ({ key: (st.own ?? st.id) + b, bin: b, pat: k, rgb: sum[b].map((c) => Math.round(c / bins[b])) }));
+}
+function render() {
+  if (!st.src) return;
+  const ty = typ(), md = mode(), check = $("kontrolle").checked, pattern = $("muster").checked;
+  const s = S[ty], f = fixMatrix(ty), src = st.src.data, out = new ImageData(st.w, st.h), o = out.data, ach = ty === "achromatopsie";
+  const sp = Math.max(7, Math.round(st.w / 110));
+  for (let i = 0, p = 0; i < src.length; i += 4, p++) {
+    const R = src[i], G = src[i+1], B = src[i+2];
+    let r = toLin[R], g = toLin[G], b = toLin[B];
+    if (md === "fix" && ach) {
+      const [h, sa] = hsv(R, G, B), y = .2126 * r + .7152 * g + .0722 * b, w = Math.min(1, sa * 1.1);
+      r = g = b = y * (1 - w) + toLin[Math.round(hueLight(h) * 255)] * w;
+    } else if (md === "sim" || !check) {
+      const m = md === "sim" ? s : f;
+      [r, g, b] = [m[0]*r + m[1]*g + m[2]*b, m[3]*r + m[4]*g + m[5]*b, m[6]*r + m[7]*g + m[8]*b];
+    } else {
+      const a = [f[0]*r + f[1]*g + f[2]*b, f[3]*r + f[4]*g + f[5]*b, f[6]*r + f[7]*g + f[8]*b].map((v) => Math.min(1, Math.max(0, v)));
+      [r, g, b] = [s[0]*a[0] + s[1]*a[1] + s[2]*a[2], s[3]*a[0] + s[4]*a[1] + s[5]*a[2], s[6]*a[0] + s[7]*a[1] + s[8]*a[2]];
+    }
+    let R2 = enc(r), G2 = enc(g), B2 = enc(b);
+    const z = st.zone[p];
+    if (pattern && z >= 0 && patHit(st.zones[z].pat, p % st.w, (p / st.w) | 0, sp)) {
+      const ink = .2126 * r + .7152 * g + .0722 * b < .25 ? 255 : 20;
+      R2 = (R2 * .35 + ink * .65) | 0; G2 = (G2 * .35 + ink * .65) | 0; B2 = (B2 * .35 + ink * .65) | 0;
+    }
+    o[i] = R2; o[i+1] = G2; o[i+2] = B2; o[i+3] = 255;
+  }
+  cr.getContext("2d").putImageData(out, 0, 0);
+  labelTool();
+}
+function labelTool() {
+  if (!st.src) return;
+  const md = mode(), check = $("kontrolle").checked, pattern = $("muster").checked, tn = nm(typ());
+  const view = md === "sim" ? t("mSim") : check ? t("ctrlV") : t("mFix");
+  const hasPat = pattern && st.zones.length;
+  $("cap-o").textContent = mapName();
+  co.setAttribute("aria-label", t("orig") + ": " + mapAlt());
+  $("cap-r").textContent = view;
+  $("cap-t").textContent = tn + (hasPat ? " · " + t("withPat") : "");
+  cr.setAttribute("aria-label", t("ariaRes", { view, type: tn, map: mapName() }) + (hasPat ? t("ariaPat", { n: st.zones.length }) : ""));
+  drawLegend(pattern);
+  say(t("stView", { map: mapName(), view: view.toLowerCase(), type: tn }) + (pattern ? t("stZones", { n: st.zones.length }) : ""));
+  updateBookmarklet();
+}
+function drawLegend(show) {
+  const box = $("legend"), rows = $("rows");
+  box.hidden = !show || !st.zones.length;
+  if (box.hidden) return;
+  rows.innerHTML = st.zones.map((z, k) => `<div class="row"><span class="sw" style="background:rgb(${z.rgb.join(",")})" aria-hidden="true"></span><canvas width="44" height="30" id="pat-${k}" aria-hidden="true"></canvas><label class="sr" for="lab-${k}">${esc(t("legIn"))} ${k + 1}</label><input id="lab-${k}"></div>`).join("");
+  st.zones.forEach((z, k) => {
+    const c = $("pat-" + k).getContext("2d"), img = c.createImageData(44, 30);
+    for (let y = 0; y < 30; y++) for (let x = 0; x < 44; x++) { const i = (y * 44 + x) * 4, on = patHit(z.pat, x, y, 8); img.data[i] = img.data[i+1] = img.data[i+2] = on ? 30 : 255; img.data[i+3] = 255; }
+    c.putImageData(img, 0, 0);
+    const inp = $("lab-" + k);
+    inp.value = st.labels[z.key] ?? `${D[lang].hue[z.bin]} – ${t("patWord")}: ${D[lang].pat[z.pat]}`;
+    inp.addEventListener("input", () => (st.labels[z.key] = inp.value));
+  });
+}
+const say = (x) => ($("status").textContent = x);
+function drawMaps() {
+  $("maps").innerHTML = MAPS.map((id) => `<button type="button" data-id="${id}" aria-pressed="${!st.own && st.id === id}"><img src="img/${id}-t.jpg" alt="">${esc(D[lang].maps[id][0])}<span class="chosen">${esc(t("chosen"))}</span></button>`).join("");
+}
+function pick(id) { st.id = id; st.own = null; drawMaps(); loadImage(`img/${id}.jpg`); }
+$("maps").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pick(b.dataset.id); });
+function useFile(f) {
+  if (!f || !/^image\//.test(f.type)) { say(t("stFile")); return; }
+  st.own = f.name || t("ownImg"); drawMaps(); loadImage(URL.createObjectURL(f));
+}
+$("file").addEventListener("change", (e) => useFile(e.target.files[0]));
+const drop = $("drop");
+["dragenter", "dragover"].forEach((ev) => drop.addEventListener(ev, (e) => { e.preventDefault(); drop.classList.add("over"); }));
+["dragleave", "drop"].forEach((ev) => drop.addEventListener(ev, () => drop.classList.remove("over")));
+drop.addEventListener("drop", (e) => { e.preventDefault(); useFile(e.dataTransfer.files[0]); });
+document.addEventListener("paste", (e) => { const it = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/")); if (it) useFile(it.getAsFile()); });
+document.querySelectorAll("[name=typ],[name=modus],#kontrolle,#muster").forEach((el) => el.addEventListener("change", render));
+
+$("dl").hidden = false;
+$("dl").addEventListener("click", () => {
+  cr.toBlob((blob) => {
+    if (!blob) { say(t("stNoSave")); return; }
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "karte-" + typ() + ".png";
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    say(t("stSaved"));
+  }, "image/png");
+});
+
+// ================= BOOKMARKLET =================
+function updateBookmarklet() {
+  const ty = typ(), md = mode();
+  const m = md === "sim" ? S[ty] : ty === "achromatopsie" ? S.achromatopsie : fixMatrix(ty);
+  const v = [m[0], m[1], m[2], 0, 0, m[3], m[4], m[5], 0, 0, m[6], m[7], m[8], 0, 0, 0, 0, 0, 1, 0].map((x) => +x.toFixed(4)).join(" ");
+  const boost = md === "fix" && ty === "achromatopsie";
+  const code = `javascript:(()=>{const d=document,n='http://www.w3.org/2000/svg',o=d.getElementById('wf-svg');if(o){o.remove();d.documentElement.style.filter='';return}const s=d.createElementNS(n,'svg');s.id='wf-svg';s.setAttribute('style','position:absolute;width:0;height:0');const f=d.createElementNS(n,'filter');f.id='wf-f';f.setAttribute('color-interpolation-filters','linearRGB');const c=d.createElementNS(n,'feColorMatrix');c.setAttribute('type','matrix');c.setAttribute('values','${v}');f.appendChild(c);${boost ? "const k=d.createElementNS(n,'feComponentTransfer');['R','G','B'].forEach(x=>{const e=d.createElementNS(n,'feFunc'+x);e.setAttribute('type','linear');e.setAttribute('slope','1.5');e.setAttribute('intercept','-0.15');k.appendChild(e)});f.appendChild(k);" : ""}s.appendChild(f);d.body.appendChild(s);d.documentElement.style.filter='url(#wf-f)'})();`;
+  $("bm-code").value = code;
+  $("bm").setAttribute("href", code);
+  const p = { type: nm(ty), mode: md === "sim" ? t("bmSim") : t("bmFix") };
+  $("bm").textContent = t("bmName", p);
+  $("bm-for").textContent = t("bmSet", p);
+}
+$("bm").addEventListener("click", (e) => { e.preventDefault(); $("bm-msg").textContent = t("bmDrag"); });
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("bm-code").value); $("bm-msg").textContent = t("copied"); }
+  catch { $("bm-code").select(); $("bm-msg").textContent = t("marked"); }
+});
+$("url").addEventListener("input", () => {
+  const u = $("url").value.trim();
+  if (/^https:\/\//i.test(u)) { $("open").href = u; $("open").removeAttribute("aria-disabled"); }
+  else { $("open").href = "#"; $("open").setAttribute("aria-disabled", "true"); }
+});
+
+// ================= GLOSSARY =================
+const TOOL = ["deuteranomalie", "deuteranopie", "protanopie", "achromatopsie"];
+let gcat = 0, gsrc = null;
+function drawCats() { $("gl-cat").innerHTML = D[lang].cats.map((c, i) => `<button type="button" aria-pressed="${i === gcat}" data-c="${i}">${esc(c)}</button>`).join(""); }
+function simTo(cv, ty) {
+  cv.width = gsrc.width; cv.height = gsrc.height;
+  const m = S[ty], a = gsrc.data, out = new ImageData(gsrc.width, gsrc.height), o = out.data;
+  for (let i = 0; i < a.length; i += 4) {
+    const r = toLin[a[i]], g = toLin[a[i+1]], b = toLin[a[i+2]];
+    o[i] = enc(m[0]*r + m[1]*g + m[2]*b); o[i+1] = enc(m[3]*r + m[4]*g + m[5]*b); o[i+2] = enc(m[6]*r + m[7]*g + m[8]*b); o[i+3] = 255;
+  }
+  cv.getContext("2d").putImageData(out, 0, 0);
+}
+function drawGlossary() {
+  const q = $("gl-q").value.trim().toLowerCase(), l = L();
+  const list = GL.filter((x) => (!gcat || x.c === gcat) && (!q || [x.t, x.v?.[l], x.d[l]].join(" ").toLowerCase().includes(q)));
+  $("gl-count").textContent = list.length === 1 ? t("glOne") : t("glMany", { n: list.length });
+  $("gl").innerHTML = list.map((x) => `<article class="card" lang="${lang}">
+    <h3 lang="de">${x.art ? `<span class="art">${esc(x.art)}</span> ` : ""}${esc(x.t)}</h3>
+    ${x.v ? `<p style="color:var(--mute);font-size:14px">${esc(x.v[l])}</p>` : ""}
+    <div class="tags">${x.dwds ? `<span class="dwds">${esc(t("inDwds"))}</span>` : ""}${x.tags[l].map((g) => `<span>${esc(g)}</span>`).join("")}</div>
+    <p>${esc(x.d[l])}</p>
+    ${x.w ? `<p class="warn"><strong>${esc(t("attn"))}</strong> ${esc(x.w[l])}</p>` : ""}
+    <div class="ex">
+      <figure><canvas data-o="1" role="img" aria-label="${esc(t("exAlt"))}"></canvas><figcaption>${esc(t("orig"))}</figcaption></figure>
+      <figure><canvas data-t="${x.ex}" role="img" aria-label="${esc(t("exAltS", { t: nm(x.ex) }))}"></canvas><figcaption>${esc(t("seen", { t: nm(x.ex) }))}</figcaption></figure>
+    </div>
+    ${TOOL.includes(x.ex) ? `<button type="button" class="btn ghost try" data-try="${x.ex}">${esc(t("tryIt"))}</button>` : ""}
+  </article>`).join("");
+  if (!gsrc) return;
+  $("gl").querySelectorAll("canvas").forEach((cv) => {
+    if (cv.dataset.o) { cv.width = gsrc.width; cv.height = gsrc.height; cv.getContext("2d").putImageData(gsrc, 0, 0); }
+    else simTo(cv, cv.dataset.t);
+  });
+}
+$("gl-cat").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; gcat = +b.dataset.c; drawCats(); drawGlossary(); });
+$("gl-q").addEventListener("input", drawGlossary);
+$("gl").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-try]"); if (!b) return;
+  $("t-" + b.dataset.try).checked = true; $("m-sim").checked = true; render();
+  $("werkzeug").scrollIntoView({ behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  $("cap-r").focus({ preventScroll: true });
+});
+{
+  const gi = new Image();
+  gi.onload = () => { const c = document.createElement("canvas"); c.width = 320; c.height = 200; const x = c.getContext("2d"); x.drawImage(gi, 0, 0, 320, 200); gsrc = x.getImageData(0, 0, 320, 200); drawGlossary(); };
+  gi.src = "img/glossar.jpg";
+}
+
+// ================= GUIDELINES VIEW =================
+const ex = (v, l) => { const x = Array.isArray(v) ? v[l] : v; return x.startsWith("<") ? x : esc(x); };
+function drawRules() {
+  const l = L();
+  $("rules").innerHTML = RULES.map((r, i) => `<article class="rule">
+    <span class="n" aria-hidden="true">${i + 1}</span>
+    <div><h2>${esc(r.h[l])}</h2><p>${esc(r.p[l])}</p><p class="src">${esc(Array.isArray(r.src) ? r.src[l] : r.src)}</p></div>
+    ${r.pal ? `<div class="pair2" style="grid-template-columns:1fr"><div class="pal">${r.pal.map(([hex, de, it]) => `<button type="button" data-hex="${hex}"><i style="background:${hex}"></i>${esc(l ? it : de)}<span>${hex}</span></button>`).join("")}</div></div>`
+      : `<div class="pair2"><div class="bad"><b>✕ ${esc(t("bad"))}</b>${ex(r.bad, l)}</div><div class="good"><b>✓ ${esc(t("good"))}</b>${ex(r.good, l)}</div></div>`}
+  </article>`).join("");
+  $("ck").innerHTML = CHECK.map((c, i) => `<label><input type="checkbox" data-ck="${i}" ${ck.has(i) ? "checked" : ""}><span>${esc(c[l])}</span></label>`).join("");
+  ckCount();
+}
+function ckCount() { $("ck-count").textContent = t("ckN", { n: ck.size, m: CHECK.length }); }
+$("ck").addEventListener("change", (e) => {
+  const i = +e.target.dataset.ck; e.target.checked ? ck.add(i) : ck.delete(i); ckCount();
+  try { localStorage.setItem("wf-check", JSON.stringify([...ck])); } catch {}
+});
+$("rules").addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-hex]"); if (!b) return;
+  try { await navigator.clipboard.writeText(b.dataset.hex); say(t("palCopied", { hex: b.dataset.hex })); b.querySelector("span").textContent = "✓ " + b.dataset.hex; } catch {}
+});
+
+// ================= ROUTING =================
+function route() {
+  const leit = location.hash === "#leitlinien";
+  $("v-leit").hidden = !leit; $("v-main").hidden = leit;
+  document.querySelectorAll(".top nav a").forEach((a) => a.toggleAttribute("aria-current", leit ? a.hash === "#leitlinien" : false));
+  document.querySelectorAll(".top nav a").forEach((a) => { if (a.hasAttribute("aria-current")) a.setAttribute("aria-current", "page"); });
+  if (leit) { window.scrollTo(0, 0); $("h-leit").setAttribute("tabindex", "-1"); $("h-leit").focus({ preventScroll: true }); }
+  else if (location.hash) { const el = document.querySelector(location.hash); el?.scrollIntoView(); }
+}
+addEventListener("hashchange", route);
+
+// ================= LANGUAGE =================
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.title = t("h1");
+  document.querySelectorAll("[data-i]").forEach((el) => (el.textContent = t(el.dataset.i)));
+  document.querySelectorAll("[data-i-html]").forEach((el) => (el.innerHTML = t(el.dataset.iHtml)));
+  document.querySelectorAll("[data-i-ph]").forEach((el) => el.setAttribute("placeholder", t(el.dataset.iPh)));
+  document.querySelectorAll("[data-i-al]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.iAl)));
+  document.querySelectorAll("[data-n]").forEach((el) => (el.textContent = nm(el.dataset.n)));
+  $("l-de").setAttribute("aria-pressed", String(lang === "de")); $("l-it").setAttribute("aria-pressed", String(lang === "it"));
+  drawMaps(); drawCats(); drawGlossary(); drawRules(); labelTool();
+}
+function setLang(l) { lang = l; try { localStorage.setItem("wf-lang", l); } catch {} applyLang(); }
+$("l-de").addEventListener("click", () => setLang("de"));
+$("l-it").addEventListener("click", () => setLang("it"));
+
+applyLang();
+pick("lawinen");
+route();
+}
+</script>
+
+</div>
+</body>
+</html>
